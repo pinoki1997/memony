@@ -1,0 +1,19 @@
+{
+  "name": "บันทึกหนี้สิน & ทรัพย์สิน",
+  "short_name": "หนี้-ทรัพย์สิน",
+  "description": "จัดการหนี้สินและทรัพย์สินในที่เดียว — Debt & Asset Tracker",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2f6fd0",
+  "theme_color": "#2f6fd0",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

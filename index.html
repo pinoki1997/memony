@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>บันทึกหนี้สิน & ทรัพย์สิน</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6fd0">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="หนี้-ทรัพย์สิน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#2f6fd0; --blue-d:#255aad; --yellow:#f0b429; --ink:#2f2d29;
+    --green:#2f9e58; --red:#e05656;
+    --bg:#e9ebe8; --card:#ffffff; --surface:#fbfbf9;
+    --line:#e6e8e4; --muted:#8a8d88; --muted2:#6c6f6a;
+    --shadow:0 6px 20px rgba(47,45,41,.10);
+    --shadow-sm:0 3px 10px rgba(47,45,41,.08);
+    --sarabun:'Sarabun',sans-serif; --itim:'Itim',cursive; --mono:'IBM Plex Mono',monospace;
+    --appw:430px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:var(--sarabun); color:var(--ink); background:#c9d6ea;
+    background:linear-gradient(160deg,#dbe4f4 0%,#c7d3e8 40%,#cdd8ea 100%);
+    display:flex; align-items:center; justify-content:center; min-height:100dvh;
+  }
+  /* ---- device / app shell ---- */
+  #app{
+    position:relative; width:100%; max-width:var(--appw); height:100dvh;
+    background:var(--bg); display:flex; flex-direction:column; overflow:hidden;
+  }
+  @media(min-width:760px){
+    body{padding:26px}
+    #app{height:calc(100dvh - 52px); max-height:900px; border-radius:44px;
+      box-shadow:0 30px 70px rgba(30,44,80,.35), 0 0 0 11px #1f2430, 0 0 0 13px #2c3242;
+      overflow:hidden;}
+  }
+  .status{flex:0 0 auto; display:flex; justify-content:space-between; align-items:center;
+    padding:11px 24px 4px; font-family:var(--mono); font-size:12px; color:#a4a7a2; letter-spacing:.5px}
+  .status b{color:var(--ink); font-weight:600}
+  .scroll{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{width:0}
+  .pad{padding:6px 20px 26px}
+  .pad.hasnav{padding-bottom:104px}
+
+  /* ---- header ---- */
+  .hdr{display:flex; align-items:center; gap:12px; padding:8px 20px 10px}
+  .hdr .ttl{font-family:var(--itim); font-size:24px; line-height:1.15; flex:1}
+  .hdr .sub{font-size:12.5px; color:var(--muted); font-family:var(--sarabun)}
+  .iconbtn{width:40px; height:40px; border-radius:13px; border:none; background:var(--card);
+    box-shadow:var(--shadow-sm); font-size:18px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--ink); flex:0 0 auto}
+  .iconbtn.plain{background:transparent; box-shadow:none}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ffd66b,#f0b429);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto;cursor:pointer;
+    box-shadow:var(--shadow-sm)}
+
+  /* ---- lang switch ---- */
+  .langsw{display:inline-flex; background:var(--line); border-radius:20px; padding:3px; font-family:var(--itim)}
+  .langsw button{border:none; background:transparent; padding:5px 13px; border-radius:16px; font-size:13px;
+    font-family:var(--itim); color:var(--muted2); cursor:pointer}
+  .langsw button.on{background:var(--blue); color:#fff; box-shadow:0 2px 6px rgba(47,111,208,.4)}
+
+  /* ---- cards & bits ---- */
+  .card{background:var(--card); border-radius:20px; padding:16px 17px; box-shadow:var(--shadow-sm); margin-bottom:14px}
+  .card.tap{cursor:pointer; transition:transform .12s, box-shadow .12s}
+  .card.tap:active{transform:scale(.985); box-shadow:var(--shadow)}
+  .sect{font-family:var(--itim); font-size:16px; margin:20px 2px 10px}
+  .sect.row{display:flex; justify-content:space-between; align-items:center}
+  .link{color:var(--blue); font-size:13px; font-weight:600; cursor:pointer; font-family:var(--sarabun)}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .muted{color:var(--muted)} .muted2{color:var(--muted2)}
+  .mono{font-family:var(--mono)}
+  .big{font-family:var(--mono); font-weight:600; letter-spacing:-.5px}
+  .divider{height:1px;background:var(--line);margin:12px 0}
+
+  .pill{font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:20px; font-family:var(--sarabun); white-space:nowrap}
+  .pill.ok{background:rgba(47,158,88,.13); color:var(--green)}
+  .pill.bad{background:rgba(224,86,86,.14); color:var(--red)}
+  .pill.warn{background:rgba(240,180,41,.18); color:#b9820c}
+
+  .progress{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:9px 0 6px}
+  .progress>i{display:block;height:100%;border-radius:8px;background:var(--blue)}
+  .progress.warn>i{background:var(--yellow)} .progress.bad>i{background:var(--red)}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;
+    border-radius:15px;border:none;font-family:var(--itim);font-size:16px;cursor:pointer;background:var(--card);
+    color:var(--ink);box-shadow:var(--shadow-sm)}
+  .btn.primary{background:var(--blue);color:#fff;box-shadow:0 8px 18px rgba(47,111,208,.32)}
+  .btn.primary:active{background:var(--blue-d)}
+  .btn.ghost{background:transparent;box-shadow:none;border:1.5px solid var(--line)}
+  .btn.row2{display:inline-flex;width:auto;flex:1;padding:13px}
+  .btnrow{display:flex;gap:11px}
+
+  /* segmented / chips */
+  .seg{display:flex;background:var(--line);border-radius:14px;padding:4px;gap:3px;margin:2px 0 4px}
+  .seg button{flex:1;border:none;background:transparent;padding:9px;border-radius:11px;font-family:var(--itim);
+    font-size:14px;color:var(--muted2);cursor:pointer}
+  .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+  .chips::-webkit-scrollbar{height:0}
+  .chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:7px 15px;
+    font-size:13px;white-space:nowrap;cursor:pointer;color:var(--muted2);font-family:var(--sarabun)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* list items */
+  .li{display:flex;align-items:center;gap:13px;padding:13px 15px;background:var(--card);
+    border-radius:17px;margin-bottom:11px;cursor:pointer;box-shadow:var(--shadow-sm)}
+  .li .ico{width:44px;height:44px;border-radius:13px;background:var(--surface);display:flex;
+    align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;border:1px solid var(--line)}
+  .li .gr{flex:1;min-width:0}
+  .li .nm{font-weight:600;font-size:14.5px}
+  .li .mt{font-size:12px;color:var(--muted);margin-top:1px}
+  .li .rt{text-align:right;flex:0 0 auto}
+  .chev{color:var(--muted);font-size:20px;margin-left:2px}
+
+  /* fields */
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12.5px;color:var(--muted2);margin-bottom:6px;font-weight:600}
+  .input{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+    padding:13px 14px;font-size:14.5px;font-family:var(--sarabun);color:var(--ink)}
+  .input::placeholder{color:#bcbfba}
+  .input.rowflex{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .input.rowflex input{border:none;outline:none;flex:1;font-size:14.5px;font-family:var(--sarabun);background:none}
+
+  /* dashed upload / chart placeholders */
+  .dash{border:2px dashed #c4c7c2;border-radius:16px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:6px;color:var(--muted);text-align:center;padding:22px;background:#f6f7f4}
+
+  /* bottom nav */
+  .nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:rgba(255,255,255,.94);
+    backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;align-items:stretch;
+    padding:0 6px 6px;z-index:30}
+  @media(min-width:760px){ #app .nav{border-radius:0 0 44px 44px} }
+  .nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:11px;color:var(--muted);cursor:pointer;font-family:var(--sarabun)}
+  .nav a .ni{font-size:21px;line-height:1}
+  .nav a.on{color:var(--blue);font-weight:700}
+  .nav .plus{flex:0 0 auto;width:60px;display:flex;align-items:center;justify-content:center}
+  .nav .plus b{width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;font-size:30px;
+    font-weight:300;display:flex;align-items:center;justify-content:center;margin-top:-22px;
+    box-shadow:0 10px 22px rgba(47,111,208,.5);border:4px solid var(--bg)}
+
+  /* net worth hero */
+  .hero{background:linear-gradient(150deg,#3a7fe0,#2f6fd0 60%,#255aad);color:#fff;border-radius:24px;
+    padding:20px 20px 18px;box-shadow:0 14px 30px rgba(47,111,208,.35);margin-bottom:14px;position:relative;overflow:hidden}
+  .hero .glow{position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12);
+    top:-70px;right:-40px}
+  .hero .lab{font-size:13px;opacity:.9}
+  .hero .amt{font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-1px;margin:2px 0 3px}
+  .hero .split{display:flex;gap:12px;margin-top:15px}
+  .hero .split .b{flex:1;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
+  .hero .split .b .t{font-size:11.5px;opacity:.9} .hero .split .b .v{font-family:var(--mono);font-weight:600;font-size:16px;margin-top:2px}
+
+  /* chart */
+  .chart{display:flex;align-items:flex-end;gap:9px;height:96px;padding:6px 2px 0}
+  .chart .bar{flex:1;border-radius:6px 6px 3px 3px;background:linear-gradient(var(--blue),#7aa8e8);opacity:.85}
+  .chart .bar.hl{background:linear-gradient(var(--yellow),#f7cf6b);opacity:1}
+  .xlab{display:flex;gap:9px;margin-top:5px}
+  .xlab span{flex:1;text-align:center;font-size:10px;color:var(--muted);font-family:var(--mono)}
+
+  /* timeline */
+  .tl{position:relative;padding-left:26px}
+  .tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl .node{position:relative;margin-bottom:14px}
+  .tl .node:before{content:"";position:absolute;left:-22px;top:6px;width:12px;height:12px;border-radius:50%;
+    background:var(--card);border:3px solid var(--blue)}
+  .tl .node.pend:before{border-color:var(--yellow)}
+
+  /* pin */
+  .pinwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:20px}
+  .dots{display:flex;gap:14px;margin:22px 0 30px}
+  .dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--ink);transition:.15s}
+  .dots i.f{background:var(--blue);border-color:var(--blue)}
+  .keys{display:grid;grid-template-columns:repeat(3,74px);gap:16px}
+  .keys button{height:74px;border-radius:50%;border:none;background:var(--card);font-family:var(--mono);
+    font-size:26px;cursor:pointer;box-shadow:var(--shadow-sm);color:var(--ink);display:flex;align-items:center;justify-content:center}
+  .keys button.blank{background:transparent;box-shadow:none;cursor:default}
+  .keys button:active{background:var(--line)}
+
+  .goal .row{align-items:flex-start}
+  .fadein{animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .center{text-align:center}
+  .badge-emoji{font-size:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   DATA  (from the Claude Design wireframe: หนี้สิน & ทรัพย์สิน)
+   ============================================================ */
+const DICT = {
+  th:{
+    flowTitle:'แอพบันทึกหนี้สิน & ทรัพย์สิน',
+    navHome:'หน้าแรก', navDebts:'หนี้สิน', navAssets:'ทรัพย์สิน', navDocs:'เอกสาร',
+    greeting:'สวัสดี 👋 ภาพรวมการเงินของคุณ',
+    netWorth:'ยอดสุทธิ (Net worth)', netHint:'ทรัพย์สิน − หนี้สิน',
+    totalAssets:'ทรัพย์สินรวม', totalDebts:'หนี้สินรวม',
+    trend:'แนวโน้ม 6 เดือน', upcoming:'กำหนดชำระเร็ว ๆ นี้', viewAll:'ดูทั้งหมด',
+    dueIn:'ครบกำหนดใน', days:'วัน',
+    debtsTitle:'หนี้สินทั้งหมด', tabIOwe:'ที่เราต้องจ่าย', tabOwedMe:'ที่ติดเราอยู่',
+    filterAll:'ทั้งหมด', filterDue:'ใกล้ครบกำหนด', filterOverdue:'เลยกำหนด',
+    remaining:'คงเหลือ', paidLabel:'ชำระแล้ว', dueLabel:'ครบ',
+    statusOnTrack:'ตามกำหนด', statusOverdue:'เลยกำหนด',
+    detailTitle:'รายละเอียดหนี้', interest:'ดอกเบี้ย', perYear:'ต่อปี', monthly:'ค่างวด/ด.', installment:'งวดที่',
+    schedule:'ตารางการผ่อน', paid:'จ่ายแล้ว', unpaid:'ยังไม่จ่าย', attached:'เอกสารแนบ',
+    recordPay:'บันทึกการชำระ', edit:'แก้ไข',
+    addTitle:'เพิ่มรายการหนี้', type:'ประเภท', typeDebtor:'เราเป็นลูกหนี้', typeCreditor:'เราเป็นเจ้าหนี้',
+    counterparty:'ชื่อเจ้าหนี้ / ลูกหนี้', amount:'ยอดเงินต้น', interestRate:'ดอกเบี้ย (%)',
+    startDate:'วันที่เริ่ม', installments:'จำนวนงวด', periods:'งวด', dueDate:'กำหนดชำระ', everyMonth:'ทุกวันที่',
+    reminder:'แจ้งเตือนก่อนครบกำหนด', save:'บันทึกรายการ',
+    payChannel:'ช่องทางการชำระ', bankName:'ธนาคาร / บริการ', acctNo:'เลขบัญชี / พร้อมเพย์', acctName:'ชื่อบัญชี', copy:'คัดลอก', payToLabel:'จ่ายไปที่',
+    payTitle:'บันทึกการชำระ', forInstallment:'สำหรับงวดที่', payAmount:'จำนวนที่ชำระ', payDate:'วันที่ชำระ',
+    uploadSlip:'แนบสลิป / เอกสารหลักฐาน', uploadHint:'แตะเพื่อถ่ายรูปหรือเลือกไฟล์', attachedFiles:'ไฟล์ที่แนบ', confirm:'ยืนยันการชำระ',
+    assetsTitle:'ทรัพย์สินทั้งหมด', catAll:'ทั้งหมด', catBank:'ธนาคาร', catGold:'ทองคำ', catProperty:'อสังหา',
+    docsTitle:'คลังเอกสาร', search:'ค้นหาเอกสาร...', docSlip:'สลิปโอนเงิน', docContract:'สัญญากู้', docReceipt:'ใบเสร็จ', linkedTo:'ผูกกับ', addDoc:'เพิ่มไฟล์',
+    planCap:'แผนปลดหนี้', planTitle:'แผนปลดหนี้', freeDate:'ปลอดหนี้ภายใน', totalInterest:'ดอกเบี้ยรวมที่จะจ่าย', strategy:'กลยุทธ์', stratSnowball:'ปิดก้อนเล็กก่อน', stratAvalanche:'ปิดดอกสูงก่อน', extraPay:'จ่ายเพิ่มต่อเดือน', projection:'คาดการณ์ยอดหนี้คงเหลือ', payOrder:'ลำดับการปิดหนี้',
+    historyCap:'ไทม์ไลน์ประวัติการชำระ', historyTitle:'ประวัติการชำระ', totalPaid:'ชำระสะสม', verified:'ยืนยันแล้ว', pending:'รอตรวจสอบ', viewSlip:'ดูสลิป',
+    lockCap:'ล็อกแอพด้วย PIN', lockTitle:'ปลดล็อก', enterPin:'ใส่ PIN 6 หลัก', useBio:'ใช้ลายนิ้วมือ / Face ID', forgotPin:'ลืม PIN?',
+    loginCap:'เข้าสู่ระบบ', signupCap:'สมัครสมาชิก', appTagline:'จัดการหนี้สิน & ทรัพย์สิน ในที่เดียว',
+    loginTitle:'เข้าสู่ระบบ', signupTitle:'สร้างบัญชีใหม่', email:'อีเมล', password:'รหัสผ่าน', confirmPw:'ยืนยันรหัสผ่าน',
+    fullName:'ชื่อ - นามสกุล', phone:'เบอร์โทร (ไม่บังคับ)', loginBtn:'เข้าสู่ระบบ', signupBtn:'สร้างบัญชี',
+    orWith:'หรือดำเนินการต่อด้วย', noAccount:'ยังไม่มีบัญชี?', haveAccount:'มีบัญชีอยู่แล้ว?', signUpLink:'สมัครเลย', signInLink:'เข้าสู่ระบบ',
+    forgotPw:'ลืมรหัสผ่าน?', agree:'ยอมรับข้อกำหนดและนโยบายความเป็นส่วนตัว', typeAmount:'หรือพิมพ์ยอดเอง',
+    profileCap:'โปรไฟล์ & เป้าหมาย', profileTitle:'โปรไฟล์', editProfile:'แก้ไข', myGoals:'เป้าหมายการเงินของฉัน', addGoal:'เพิ่มเป้าหมาย', goalDone:'สำเร็จ',
+    menuAccount:'ข้อมูลบัญชี', menuSecurity:'ความปลอดภัย & PIN', menuNotify:'การแจ้งเตือน', menuLang:'ภาษา', menuBackup:'สำรอง & กู้คืนข้อมูล', menuLogout:'ออกจากระบบ',
+    borrowed:'(ยืม)', today:'วันนี้'
+  },
+  en:{
+    flowTitle:'Debt & Asset Tracker',
+    navHome:'Home', navDebts:'Debts', navAssets:'Assets', navDocs:'Docs',
+    greeting:'Hi 👋 your money at a glance',
+    netWorth:'Net worth', netHint:'Assets − Liabilities',
+    totalAssets:'Total assets', totalDebts:'Total debts',
+    trend:'6-month trend', upcoming:'Upcoming payments', viewAll:'View all',
+    dueIn:'Due in', days:'days',
+    debtsTitle:'All debts', tabIOwe:'I owe', tabOwedMe:'Owed to me',
+    filterAll:'All', filterDue:'Due soon', filterOverdue:'Overdue',
+    remaining:'Remaining', paidLabel:'Paid', dueLabel:'Due',
+    statusOnTrack:'On track', statusOverdue:'Overdue',
+    detailTitle:'Debt detail', interest:'Interest', perYear:'per year', monthly:'Monthly', installment:'Installment',
+    schedule:'Payment schedule', paid:'Paid', unpaid:'Unpaid', attached:'Attachments',
+    recordPay:'Record payment', edit:'Edit',
+    addTitle:'Add debt', type:'Type', typeDebtor:'I owe', typeCreditor:'Owed to me',
+    counterparty:'Creditor / debtor name', amount:'Principal', interestRate:'Interest (%)',
+    startDate:'Start date', installments:'Installments', periods:'periods', dueDate:'Due date', everyMonth:'Every',
+    reminder:'Remind before due date', save:'Save debt',
+    payChannel:'Payment channel', bankName:'Bank / service', acctNo:'Account / PromptPay', acctName:'Account name', copy:'Copy', payToLabel:'Pay to',
+    payTitle:'Record payment', forInstallment:'For installment', payAmount:'Amount paid', payDate:'Payment date',
+    uploadSlip:'Attach slip / evidence', uploadHint:'Tap to take a photo or pick a file', attachedFiles:'Attached files', confirm:'Confirm payment',
+    assetsTitle:'All assets', catAll:'All', catBank:'Bank', catGold:'Gold', catProperty:'Property',
+    docsTitle:'Documents', search:'Search documents...', docSlip:'Transfer slip', docContract:'Loan contract', docReceipt:'Receipt', linkedTo:'Linked to', addDoc:'Add file',
+    planCap:'Debt payoff plan', planTitle:'Debt payoff plan', freeDate:'Debt-free by', totalInterest:'Total interest to pay', strategy:'Strategy', stratSnowball:'Snowball', stratAvalanche:'Avalanche', extraPay:'Extra per month', projection:'Balance projection', payOrder:'Payoff order',
+    historyCap:'Payment history timeline', historyTitle:'Payment history', totalPaid:'Total paid', verified:'Verified', pending:'Pending', viewSlip:'View slip',
+    lockCap:'App lock (PIN)', lockTitle:'Unlock', enterPin:'Enter 6-digit PIN', useBio:'Use fingerprint / Face ID', forgotPin:'Forgot PIN?',
+    loginCap:'Log in', signupCap:'Sign up', appTagline:'Manage debts & assets in one place',
+    loginTitle:'Welcome back', signupTitle:'Create account', email:'Email', password:'Password', confirmPw:'Confirm password',
+    fullName:'Full name', phone:'Phone (optional)', loginBtn:'Log in', signupBtn:'Create account',
+    orWith:'Or continue with', noAccount:"Don't have an account?", haveAccount:'Already have an account?', signUpLink:'Sign up', signInLink:'Log in',
+    forgotPw:'Forgot password?', agree:'I accept the Terms & Privacy Policy', typeAmount:'Or type amount',
+    profileCap:'Profile & goals', profileTitle:'Profile', editProfile:'Edit', myGoals:'My financial goals', addGoal:'Add goal', goalDone:'done',
+    menuAccount:'Account info', menuSecurity:'Security & PIN', menuNotify:'Notifications', menuLang:'Language', menuBackup:'Backup & restore', menuLogout:'Log out',
+    borrowed:'(borrowed)', today:'Today'
+  }
+};
+
+const DEBTS = [
+  { id:'car', kind:'owe', name:{th:'สินเชื่อรถ',en:'Car loan'}, bank:{th:'ธนาคาร A',en:'Bank A'},
+    status:'ok', remaining:285000, total:420000, paidPct:64, paidAmt:135000, due:{th:'12 มิ.ย.',en:'12 Jun'},
+    interest:3.5, monthly:11200, inst:8, instTotal:36, totalPaid:89600,
+    acct:{ bank:{th:'ธนาคาร A · ออมทรัพย์',en:'Bank A · Savings'}, no:'123-4-56789-0', name:{th:'น.ส. มานี ใจดี',en:'Ms. Manee Jaidee'} } },
+  { id:'cc', kind:'owe', name:{th:'บัตรเครดิต',en:'Credit card'}, bank:{th:'',en:''},
+    status:'bad', remaining:42500, total:60000, paidPct:29, due:{th:'28 พ.ค.',en:'28 May'} },
+  { id:'gov', kind:'owe', name:{th:'กยศ.',en:'Student loan'}, bank:{th:'',en:''},
+    status:'ok', remaining:70000, total:100000, paidPct:30, due:{th:'5 ก.ค.',en:'5 Jul'} }
+];
+const OWED = [
+  { id:'somchai', kind:'owed', name:{th:'คุณสมชาย',en:'Mr. Somchai'}, note:'borrowed',
+    status:'ok', remaining:5000, dueDays:5 }
+];
+const ASSETS = [
+  { icon:'🏦', name:{th:'บัญชีออมทรัพย์',en:'Savings account'}, cat:'bank', value:320000 },
+  { icon:'🪙', name:{th:'ทองคำ 10 บาท',en:'Gold 10 baht'}, cat:'gold', value:420000 },
+  { icon:'🏠', name:{th:'คอนโด',en:'Condo'}, cat:'property', value:500000 }
+];
+const DOCS = [
+  { icon:'🧾', file:'slip.jpg', type:'docSlip', link:{th:'ธนาคาร A',en:'Bank A'} },
+  { icon:'📄', file:'contract.pdf', type:'docContract', link:{th:'กยศ.',en:'Student loan'} },
+  { icon:'🧾', file:'receipt.jpg', type:'docReceipt', link:{th:'บัตรเครดิต',en:'Credit card'} }
+];
+const GOALS = [
+  { icon:'💰', name:{th:'เงินสำรองฉุกเฉิน',en:'Emergency fund'}, pct:60, cur:30000, target:50000 },
+  { icon:'💳', name:{th:'ปลดหนี้บัตรเครดิต',en:'Pay off credit card'}, pct:29, cur:17500, target:60000 }
+];
+const HISTORY = [
+  { inst:8, amt:11200, status:'verified', date:{th:'12 พ.ค. 2569',en:'12 May 2026'} },
+  { inst:7, amt:11200, status:'pending', date:{th:'12 เม.ย. 2569',en:'12 Apr 2026'} },
+  { inst:6, amt:11200, status:'verified', date:{th:'12 มี.ค. 2569',en:'12 Mar 2026'} }
+];
+const PAYOFF = [
+  { n:1, name:{th:'บัตรเครดิต',en:'Credit card'}, amt:42500 },
+  { n:2, name:{th:'กยศ.',en:'Student loan'}, amt:70000 }
+];
+
+/* ============================================================
+   STATE + HELPERS
+   ============================================================ */
+const state = { screen:'login', lang:'th', debtTab:'owe', filter:'all', assetCat:'all',
+  strategy:'snowball', pin:'', curDebt:'car', showPw:false };
+let hist = [];
+
+const T = () => DICT[state.lang];
+const L = o => (o && typeof o==='object') ? (o[state.lang] ?? o.th ?? '') : o;
+const money = n => '฿ ' + Number(n).toLocaleString('en-US');
+const el = document.getElementById('app');
+
+function go(s){ if(state.screen && state.screen!==s) hist.push(state.screen); state.screen=s; render(); }
+function goTab(s){ hist=[]; state.screen=s; render(); }
+function back(){ state.screen = hist.pop() || 'dashboard'; render(); }
+
+const TABS = new Set(['dashboard','debts','assets','docs']);
+
+/* ============================================================
+   SHARED CHROME
+   ============================================================ */
+function statusbar(){ return `<div class="status"><b>9:41</b><span>▮▮▮ ▲ ◗</span></div>`; }
+
+function header({title, sub, back:bk, close, avatar, bell, lang}){
+  let left = '';
+  if(bk) left = `<button class="iconbtn plain" data-back style="font-size:26px">‹</button>`;
+  else if(close) left = `<button class="iconbtn" data-back>✕</button>`;
+  let right = '';
+  if(lang) right += langSwitch();
+  if(bell) right += `<button class="iconbtn">🔔</button>`;
+  if(avatar) right += `<div class="avatar" data-go="profile">🙂</div>`;
+  return `<div class="hdr">${left}
+    <div class="ttl">${title}${sub?`<div class="sub">${sub}</div>`:''}</div>
+    ${right}</div>`;
+}
+function langSwitch(){
+  return `<div class="langsw">
+    <button class="${state.lang==='th'?'on':''}" data-lang="th">ไทย</button>
+    <button class="${state.lang==='en'?'on':''}" data-lang="en">EN</button></div>`;
+}
+function bottomNav(active){
+  const t=T();
+  const item=(id,icon,label)=>`<a data-tab="${id}" class="${active===id?'on':''}"><span class="ni">${icon}</span>${label}</a>`;
+  return `<div class="nav">
+    ${item('dashboard','⌂',t.navHome)}
+    ${item('debts','₿',t.navDebts)}
+    <div class="plus"><b data-go="add">+</b></div>
+    ${item('assets','◈',t.navAssets)}
+    ${item('docs','🗂',t.navDocs)}
+  </div>`;
+}
+function statusPill(s){
+  const t=T();
+  return s==='bad' ? `<span class="pill bad">${t.statusOverdue}</span>`
+                   : `<span class="pill ok">${t.statusOnTrack}</span>`;
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const S = {};
+
+/* ---- A. LOGIN ---- */
+S.login = ()=>{ const t=T(); return `
+  ${statusbar()}
+  <div class="scroll"><div class="pad">
+    <div class="row" style="justify-content:flex-end;margin:2px 0 8px">${langSwitch()}</div>
+    <div class="center" style="margin-top:34px">
+      <div style="width:66px;height:66px;border-radius:19px;background:var(--blue);color:#fff;font-size:30px;
+        display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(47,111,208,.4)">฿</div>
+      <div style="font-family:var(--itim);font-size:24px;margin-top:14px">${t.loginTitle}</div>
+      <div class="muted" style="font-size:12.5px;margin-top:2px">${t.appTagline}</div>
+    </div>
+    <div style="margin-top:28px">
+      <div class="field"><label>${t.email}</label><input class="input" placeholder="you@email.com" type="email"></div>
+      <div class="field"><label>${t.password}</label>
+        <div class="input rowflex"><input type="${state.showPw?'text':'password'}" value="password"><span data-pw style="cursor:pointer">${state.showPw?'🙈':'👁'}</span></div>
+      </div>
+      <div class="link" style="text-align:right" data-go="pin">${t.forgotPw}</div>
+      <button class="btn primary" style="margin-top:16px" data-go="dashboard">${t.loginBtn}</button>
+      <div class="row" style="margin:18px 0 14px"><span style="flex:1;height:1px;background:var(--line)"></span>
+        <span class="muted" style="font-size:11.5px;padding:0 10px">${t.orWith}</span>
+        <span style="flex:1;height:1px;background:var(--line)"></span></div>
+      <div class="btnrow">
+        <button class="btn ghost row2" data-go="dashboard"><b style="color:#ea4335">G</b> Google</button>
+        <button class="btn ghost row2" data-go="dashboard"> Apple</button>
+      </div>
+    </div>
+    <div class="center muted" style="font-size:13px;margin-top:22px">${t.noAccount}
+      <span class="link" data-go="signup">${t.signUpLink}</span></div>
+  </div></div>`;
+};
+
+/* ---- B. SIGN UP ---- */
+S.signup = ()=>{ const t=T(); return `
+  ${statusbar()}
+  ${header({title:t.signupTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="field"><label>${t.fullName}</label><input class="input" placeholder="${state.lang==='th'?'เช่น มานี ใจดี':'e.g. Manee Jaidee'}"></div>
+    <div class="field"><label>${t.email}</label><input class="input" placeholder="you@email.com" type="email"></div>
+    <div class="field"><label>${t.phone}</label><input class="input" placeholder="08x-xxx-xxxx"></div>
+    <div class="field"><label>${t.password}</label><input class="input" type="password" placeholder="••••••"></div>
+    <div class="field"><label>${t.confirmPw}</label><input class="input" type="password" placeholder="••••••"></div>
+    <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 2px 16px;cursor:pointer">
+      <span style="width:22px;height:22px;border-radius:7px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">✓</span>
+      <span class="muted2" style="font-size:12.5px">${t.agree}</span></label>
+    <button class="btn primary" data-go="dashboard">${t.signupBtn}</button>
+    <div class="center muted" style="font-size:13px;margin-top:18px">${t.haveAccount}
+      <span class="link" data-back>${t.signInLink}</span></div>
+  </div></div>`;
+};
+
+/* ---- 1. DASHBOARD ---- */
+S.dashboard = ()=>{ const t=T(); return `
+  ${statusbar()}
+  <div class="hdr"><div class="ttl" style="font-size:19px">${t.greeting}</div>
+    <button class="iconbtn">🔔</button><div class="avatar" data-go="profile">🙂</div></div>
+  <div class="scroll"><div class="pad hasnav">
+    <div class="hero"><div class="glow"></div>
+      <div class="lab">${t.netWorth}</div>
+      <div class="amt">฿ 842,500</div>
+      <div class="lab" style="font-size:11.5px">${t.netHint}</div>
+      <div class="split">
+        <div class="b"><div class="t">${t.totalAssets}</div><div class="v">฿ 1.24M</div></div>
+        <div class="b"><div class="t">${t.totalDebts}</div><div class="v">฿ 397,500</div></div>
+      </div>
+    </div>
+
+    <div class="sect row"><span>${t.trend}</span><span class="link" data-go="plan">${t.planCap} →</span></div>
+    <div class="card">
+      <div class="chart">
+        ${[42,54,48,63,58,72].map((h,i)=>`<div class="bar ${i===5?'hl':''}" style="height:${h}%"></div>`).join('')}
+      </div>
+      <div class="xlab">${['ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.'].map(m=>`<span>${m}</span>`).join('')}</div>
+    </div>
+
+    <div class="sect row"><span>${t.upcoming}</span><span class="link" data-tab="debts">${t.viewAll}</span></div>
+    <div class="li" data-debt="car">
+      <div class="ico">🚗</div>
+      <div class="gr"><div class="nm">${L(DEBTS[0].bank)} · ${state.lang==='th'?'งวด':'inst.'} 8/36</div>
+        <div class="mt" style="color:var(--red)">${t.dueIn} 3 ${t.days}</div></div>
+      <div class="rt"><div class="big">฿ 11,200</div></div>
+    </div>
+    <div class="li">
+      <div class="ico">🤝</div>
+      <div class="gr"><div class="nm">${L(OWED[0].name)} ${t.borrowed}</div>
+        <div class="mt">${t.dueIn} 5 ${t.days}</div></div>
+      <div class="rt"><div class="big">฿ 5,000</div></div>
+    </div>
+  </div></div>
+  ${bottomNav('dashboard')}`;
+};
+
+/* ---- 2. DEBT LIST ---- */
+S.debts = ()=>{ const t=T();
+  const list = state.debtTab==='owe' ? DEBTS : OWED;
+  const filtered = list.filter(d=>{
+    if(state.debtTab!=='owe') return true;
+    if(state.filter==='overdue') return d.status==='bad';
+    if(state.filter==='due') return d.status!=='bad';
+    return true;
+  });
+  const card = d=>{
+    if(d.kind==='owed'){ return `
+      <div class="card tap">
+        <div class="row"><div><div style="font-weight:600">${L(d.name)} ${t.borrowed}</div>
+          <div class="muted" style="font-size:12px;margin-top:2px">${t.dueIn} ${d.dueDays} ${t.days}</div></div>
+          <div class="big">${money(d.remaining)}</div></div>
+      </div>`; }
+    const bad = d.status==='bad';
+    return `<div class="card tap" data-debt="${d.id}">
+      <div class="row"><div style="font-weight:600">${L(d.name)}${L(d.bank)?` · ${L(d.bank)}`:''}</div>${statusPill(d.status)}</div>
+      <div class="row" style="margin-top:9px"><span class="muted" style="font-size:12.5px">${t.remaining}</span>
+        <span class="big">${money(d.remaining)} <span class="muted" style="font-size:12px;font-weight:400">/ ${money(d.total)}</span></span></div>
+      <div class="progress ${bad?'bad':''}"><i style="width:${d.paidPct}%"></i></div>
+      <div class="row"><span class="muted" style="font-size:12px">${t.paidLabel} ${d.paidPct}%</span>
+        <span class="muted ${bad?'':''}" style="font-size:12px;color:${bad?'var(--red)':'var(--muted)'}">${t.dueLabel} ${L(d.due)}</span></div>
+    </div>`;
+  };
+  return `
+  ${statusbar()}
+  ${header({title:t.debtsTitle, lang:true})}
+  <div class="scroll"><div class="pad hasnav">
+    <div class="seg">
+      <button class="${state.debtTab==='owe'?'on':''}" data-dtab="owe">${t.tabIOwe}</button>
+      <button class="${state.debtTab==='owed'?'on':''}" data-dtab="owed">${t.tabOwedMe}</button>
+    </div>
+    ${state.debtTab==='owe'?`<div class="chips">
+      <div class="chip ${state.filter==='all'?'on':''}" data-filter="all">${t.filterAll}</div>
+      <div class="chip ${state.filter==='due'?'on':''}" data-filter="due">${t.filterDue}</div>
+      <div class="chip ${state.filter==='overdue'?'on':''}" data-filter="overdue">${t.filterOverdue}</div>
+    </div>`:''}
+    <div style="margin-top:6px">${filtered.map(card).join('')}</div>
+  </div></div>
+  ${bottomNav('debts')}`;
+};
+
+/* ---- 3. DEBT DETAIL ---- */
+S.detail = ()=>{ const t=T(); const d = DEBTS.find(x=>x.id===state.curDebt) || DEBTS[0];
+  const stat=(lbl,val,sub)=>`<div class="card" style="flex:1;margin:0;text-align:center;padding:13px 8px">
+    <div class="muted" style="font-size:11.5px">${lbl}</div>
+    <div class="big" style="font-size:17px;margin-top:3px">${val}</div>${sub?`<div class="muted" style="font-size:10.5px">${sub}</div>`:''}</div>`;
+  return `
+  ${statusbar()}
+  ${header({title:t.detailTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="hero" style="background:linear-gradient(150deg,#3a7fe0,#2f6fd0);padding:18px">
+      <div class="lab" style="font-size:13px">${L(d.name)} · ${L(d.bank)}</div>
+      <div class="lab" style="opacity:.85;font-size:12px;margin-top:8px">${t.remaining}</div>
+      <div class="amt" style="font-size:30px">${money(d.remaining)}</div>
+      <div class="progress" style="background:rgba(255,255,255,.25);margin-bottom:4px"><i style="width:${d.paidPct}%;background:#fff"></i></div>
+      <div class="lab" style="font-size:11.5px">${t.paidLabel} ${d.paidPct}% · ${money(d.paidAmt||0)}</div>
+    </div>
+
+    <div class="btnrow" style="margin-bottom:14px">
+      ${stat(t.interest, d.interest+'%', t.perYear)}
+      ${stat(t.monthly, money(d.monthly))}
+      ${stat(t.installment, d.inst+'/'+d.instTotal)}
+    </div>
+
+    <div class="card">
+      <div class="row"><span style="font-weight:600">💳 ${t.payToLabel}</span><span class="link" data-toast="copied">⧉ ${t.copy}</span></div>
+      <div class="divider"></div>
+      <div class="muted2" style="font-size:13px;line-height:1.9">
+        ${L(d.acct.bank)}<br>
+        <span class="mono">${d.acct.no}</span><br>${L(d.acct.name)}</div>
+    </div>
+
+    <div class="sect row"><span>${t.schedule}</span><span class="link" data-go="history">${t.viewAll}</span></div>
+    <div class="card" style="padding:6px 15px">
+      <div class="row" style="padding:11px 0;border-bottom:1px solid var(--line)">
+        <span>${t.installment} 8 <span class="muted" style="font-size:12px">· 12 พ.ค.</span></span><span class="pill ok">${t.paid}</span></div>
+      <div class="row" style="padding:11px 0">
+        <span>${t.installment} 9 <span class="muted" style="font-size:12px">· 12 มิ.ย.</span></span><span class="pill warn">${t.unpaid}</span></div>
+    </div>
+
+    <div class="sect">${t.attached}</div>
+    <div class="btnrow" data-go="docs">
+      <div class="card tap" style="flex:1;margin:0;text-align:center">🧾<div class="muted" style="font-size:12px;margin-top:3px">slip</div></div>
+      <div class="card tap" style="flex:1;margin:0;text-align:center">📄<div class="muted" style="font-size:12px;margin-top:3px">contract</div></div>
+    </div>
+
+    <div class="btnrow" style="margin-top:18px">
+      <button class="btn ghost row2" data-go="add">✎ ${t.edit}</button>
+      <button class="btn primary row2" data-go="pay">${t.recordPay}</button>
+    </div>
+  </div></div>`;
+};
+
+/* ---- 4. ADD / EDIT DEBT ---- */
+S.add = ()=>{ const t=T(); return `
+  ${statusbar()}
+  ${header({title:t.addTitle, close:true})}
+  <div class="scroll"><div class="pad">
+    <div class="field"><label>${t.type}</label>
+      <div class="seg"><button class="on">${t.typeDebtor}</button><button>${t.typeCreditor}</button></div></div>
+    <div class="field"><label>${t.counterparty}</label><input class="input" placeholder="${state.lang==='th'?'เช่น ธนาคาร A':'e.g. Bank A'}"></div>
+    <div class="field"><label>${t.amount}</label><input class="input mono" placeholder="฿ 0.00"></div>
+    <div class="btnrow">
+      <div class="field" style="flex:1"><label>${t.interestRate}</label><input class="input mono" placeholder="0 %"></div>
+      <div class="field" style="flex:1"><label>${t.startDate}</label><div class="input rowflex"><span class="muted">📅 —</span></div></div>
+    </div>
+    <div class="btnrow">
+      <div class="field" style="flex:1"><label>${t.installments}</label><div class="input rowflex"><span class="muted">— ${t.periods}</span></div></div>
+      <div class="field" style="flex:1"><label>${t.dueDate}</label><div class="input rowflex"><span class="muted">${t.everyMonth} —</span></div></div>
+    </div>
+    <div class="sect" style="font-size:14px">${t.payChannel}</div>
+    <div class="field"><label>${t.bankName}</label><input class="input" placeholder="${L(DEBTS[0].bank)}"></div>
+    <div class="btnrow">
+      <div class="field" style="flex:1"><label>${t.acctNo}</label><input class="input mono" placeholder="xxx-x-xxxxx-x"></div>
+    </div>
+    <div class="field"><label>${t.acctName}</label><input class="input" placeholder="—"></div>
+    <label class="card row" style="cursor:pointer;margin-top:4px">
+      <span>🔔 ${t.reminder}</span>
+      <span style="width:44px;height:26px;background:var(--blue);border-radius:20px;position:relative;flex:0 0 auto">
+        <span style="position:absolute;right:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%"></span></span>
+    </label>
+    <button class="btn primary" style="margin-top:12px" data-back>${t.save}</button>
+  </div></div>`;
+};
+
+/* ---- 5. RECORD PAYMENT ---- */
+S.pay = ()=>{ const t=T(); const d=DEBTS[0]; return `
+  ${statusbar()}
+  ${header({title:t.payTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="card"><div class="muted" style="font-size:12px">${L(d.name)} · ${L(d.bank)}</div>
+      <div class="row" style="margin-top:6px"><span class="muted2">${t.forInstallment}</span>
+        <span style="font-weight:600">${t.installment} 9 / 36 ▾</span></div></div>
+    <div class="field"><label>${t.payAmount}</label><input class="input mono" value="฿ 11,200"></div>
+    <div class="field"><label>${t.payDate}</label><div class="input rowflex"><span>📅 ${t.today}</span></div></div>
+    <div class="field"><label>${t.uploadSlip}</label>
+      <div class="dash" data-toast="attached"><div style="font-size:28px">⬆</div>
+        <div style="font-size:13px">${t.uploadHint}</div>
+        <div class="muted mono" style="font-size:11px">JPG · PNG · PDF</div></div>
+    </div>
+    <div class="muted" style="font-size:12px;margin:4px 2px 8px">${t.attachedFiles}</div>
+    <div class="li" style="cursor:default"><div class="ico">🧾</div>
+      <div class="gr"><div class="nm">slip_0925.jpg</div><div class="mt">248 KB</div></div>
+      <span class="chev">✕</span></div>
+    <button class="btn primary" style="margin-top:8px" data-back>✓ ${t.confirm}</button>
+  </div></div>`;
+};
+
+/* ---- 6. ASSETS ---- */
+S.assets = ()=>{ const t=T();
+  const cats=[['all',t.catAll],['bank',t.catBank],['gold',t.catGold],['property',t.catProperty]];
+  const catName={bank:t.catBank,gold:t.catGold,property:t.catProperty};
+  const shown = ASSETS.filter(a=>state.assetCat==='all'||a.cat===state.assetCat);
+  return `
+  ${statusbar()}
+  ${header({title:t.assetsTitle, lang:true})}
+  <div class="scroll"><div class="pad hasnav">
+    <div class="hero" style="background:linear-gradient(150deg,#37b26e,#2f9e58)">
+      <div class="lab">${t.totalAssets}</div><div class="amt">฿ 1,240,000</div></div>
+    <div class="chips">${cats.map(([c,l])=>`<div class="chip ${state.assetCat===c?'on':''}" data-cat="${c}">${l}</div>`).join('')}</div>
+    ${shown.map(a=>`<div class="li">
+      <div class="ico">${a.icon}</div>
+      <div class="gr"><div class="nm">${L(a.name)}</div><div class="mt">${catName[a.cat]}</div></div>
+      <div class="big">${money(a.value)}</div></div>`).join('')}
+  </div></div>
+  ${bottomNav('assets')}`;
+};
+
+/* ---- 7. DOCUMENTS ---- */
+S.docs = ()=>{ const t=T();
+  return `
+  ${statusbar()}
+  ${header({title:t.docsTitle, lang:true})}
+  <div class="scroll"><div class="pad hasnav">
+    <div class="input rowflex" style="margin-bottom:12px"><span class="muted">🔍</span><input placeholder="${t.search}" style="flex:1"></div>
+    <div class="chips">
+      <div class="chip on">${t.catAll}</div><div class="chip">${t.docSlip}</div><div class="chip">${t.docContract}</div><div class="chip">${t.docReceipt}</div></div>
+    ${DOCS.map(d=>`<div class="li"><div class="ico">${d.icon}</div>
+      <div class="gr"><div class="nm">${d.file}</div>
+        <div class="mt">${T()[d.type]} · ${t.linkedTo} ${L(d.link)}</div></div>
+      <span class="chev">›</span></div>`).join('')}
+    <button class="btn ghost" data-toast="add" style="margin-top:4px">＋ ${t.addDoc}</button>
+  </div></div>
+  ${bottomNav('docs')}`;
+};
+
+/* ---- 8. PAYOFF PLAN ---- */
+S.plan = ()=>{ const t=T(); return `
+  ${statusbar()}
+  ${header({title:t.planTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="btnrow" style="margin-bottom:14px">
+      <div class="card" style="flex:1;margin:0;text-align:center;background:linear-gradient(150deg,#3a7fe0,#2f6fd0);color:#fff">
+        <div style="font-size:12px;opacity:.9">${t.freeDate}</div><div class="big" style="font-size:19px;margin-top:4px">มี.ค. 2571</div></div>
+      <div class="card" style="flex:1;margin:0;text-align:center">
+        <div class="muted" style="font-size:12px">${t.totalInterest}</div><div class="big" style="font-size:19px;margin-top:4px">฿ 38,400</div></div>
+    </div>
+    <div class="field"><label>${t.strategy}</label>
+      <div class="seg">
+        <button class="${state.strategy==='snowball'?'on':''}" data-strat="snowball">${t.stratSnowball}</button>
+        <button class="${state.strategy==='avalanche'?'on':''}" data-strat="avalanche">${t.stratAvalanche}</button>
+      </div></div>
+    <div class="field"><label>${t.extraPay}</label>
+      <div class="input rowflex"><span class="muted">฿</span><input class="mono" value="3,000" style="flex:1;border:none;outline:none;background:none;font-family:var(--mono)"></div></div>
+
+    <div class="sect">${t.projection}</div>
+    <div class="card">
+      <div class="chart">${[92,80,66,52,40,26,14,5].map((h,i)=>`<div class="bar ${i>5?'hl':''}" style="height:${h}%"></div>`).join('')}</div>
+    </div>
+
+    <div class="sect">${t.payOrder}</div>
+    ${PAYOFF.map(p=>`<div class="li" style="cursor:default">
+      <div class="ico" style="background:var(--blue);color:#fff;border:none;font-family:var(--mono)">${p.n}</div>
+      <div class="gr"><div class="nm">${L(p.name)}</div></div>
+      <div class="big">${money(p.amt)}</div></div>`).join('')}
+  </div></div>`;
+};
+
+/* ---- 9. PAYMENT HISTORY ---- */
+S.history = ()=>{ const t=T(); const d=DEBTS[0]; return `
+  ${statusbar()}
+  ${header({title:t.historyTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="card"><div class="muted" style="font-size:12px">${L(d.name)} · ${L(d.bank)}</div>
+      <div class="row" style="margin-top:6px"><span class="muted2">${t.totalPaid}</span><span class="big" style="font-size:20px">${money(d.totalPaid)}</span></div></div>
+    <div class="tl" style="margin-top:16px">
+      ${HISTORY.map(h=>`<div class="node ${h.status==='pending'?'pend':''}">
+        <div class="card" style="margin-bottom:0">
+          <div class="row"><span style="font-weight:600">${state.lang==='th'?'งวด':'Inst.'} ${h.inst} · ${money(h.amt)}</span>
+            ${h.status==='verified'?`<span class="pill ok">✓ ${t.verified}</span>`:`<span class="pill warn">${t.pending}</span>`}</div>
+          <div class="row" style="margin-top:7px"><span class="muted" style="font-size:12px">${L(h.date)}</span>
+            <span class="link" data-toast="slip">${t.viewSlip}</span></div>
+        </div></div>`).join('')}
+    </div>
+  </div></div>`;
+};
+
+/* ---- 10. APP LOCK PIN ---- */
+S.pin = ()=>{ const t=T();
+  const dots = Array.from({length:6},(_,i)=>`<i class="${i<state.pin.length?'f':''}"></i>`).join('');
+  const key = k=>`<button data-pin="${k}">${k}</button>`;
+  return `
+  ${statusbar()}
+  <div class="pinwrap fadein">
+    <div style="width:58px;height:58px;border-radius:18px;background:var(--surface);border:1px solid var(--line);
+      display:flex;align-items:center;justify-content:center;font-size:26px">🔒</div>
+    <div style="font-family:var(--itim);font-size:22px;margin-top:14px">${t.lockTitle}</div>
+    <div class="muted" style="font-size:13px;margin-top:3px">${t.enterPin}</div>
+    <div class="dots">${dots}</div>
+    <div class="keys">
+      ${[1,2,3,4,5,6,7,8,9].map(key).join('')}
+      <button class="blank" data-toast="bio">☝</button>
+      ${key(0)}
+      <button data-pinback>⌫</button>
+    </div>
+    <button class="btn ghost" style="width:auto;margin-top:26px;padding:11px 20px" data-toast="bio">☝ ${t.useBio}</button>
+    <div class="link" style="margin-top:16px" data-back>${t.forgotPin}</div>
+  </div>`;
+};
+
+/* ---- 11. PROFILE & GOALS ---- */
+S.profile = ()=>{ const t=T();
+  const menu=[['🔒',t.menuSecurity,'pin'],['🔔',t.menuNotify,''],['🌐',t.menuLang,'lang'],['☁',t.menuBackup,''],['⎋',t.menuLogout,'logout']];
+  return `
+  ${statusbar()}
+  ${header({title:t.profileTitle, back:true})}
+  <div class="scroll"><div class="pad">
+    <div class="card row">
+      <div class="row" style="justify-content:flex-start;gap:13px">
+        <div class="avatar" style="width:56px;height:56px;font-size:28px">🙂</div>
+        <div><div style="font-weight:700;font-size:16px">${state.lang==='th'?'มานี ใจดี':'Manee Jaidee'}</div>
+          <div class="muted" style="font-size:12.5px">manee@email.com</div></div></div>
+      <span class="link">${t.editProfile}</span></div>
+
+    <div class="sect row"><span>🎯 ${t.myGoals}</span><span class="link" data-toast="add">＋ ${t.addGoal}</span></div>
+    ${GOALS.map(g=>`<div class="card goal">
+      <div class="row"><span style="font-weight:600">${g.icon} ${L(g.name)}</span>
+        <span class="pill ok">${g.pct}% ${t.goalDone}</span></div>
+      <div class="progress"><i style="width:${g.pct}%"></i></div>
+      <div class="muted mono" style="font-size:12px">${money(g.cur)} / ${money(g.target)}</div></div>`).join('')}
+
+    <div class="sect">⚙️ ${state.lang==='th'?'ตั้งค่า':'Settings'}</div>
+    <div class="card" style="padding:4px 15px">
+      ${menu.map((m,i)=>`<div class="row" style="padding:14px 0;${i<menu.length-1?'border-bottom:1px solid var(--line)':''};cursor:pointer;${m[1]===t.menuLogout?'color:var(--red)':''}"
+        ${m[2]==='pin'?'data-go="pin"':m[2]==='logout'?'data-logout':m[2]==='lang'?'data-langtoggle':''}>
+        <span>${m[0]} ${m[1]}</span>
+        <span class="chev">${m[2]==='lang'?(state.lang==='th'?'ไทย ›':'EN ›'):'›'}</span></div>`).join('')}
+    </div>
+    <div class="center" style="margin-top:18px">${langSwitch()}</div>
+  </div></div>`;
+};
+
+/* ============================================================
+   RENDER + EVENTS
+   ============================================================ */
+function render(){
+  el.innerHTML = (S[state.screen]||S.login)();
+  el.classList.remove('booted'); void el.offsetWidth;
+  const sc = el.querySelector('.scroll'); if(sc) sc.scrollTop=0;
+}
+
+let toastTimer;
+function toast(msg){
+  let tp=document.getElementById('__toast');
+  if(!tp){ tp=document.createElement('div'); tp.id='__toast';
+    tp.style.cssText='position:fixed;left:50%;bottom:38px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:24px;font-family:var(--sarabun);font-size:14px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:.2s';
+    document.body.appendChild(tp); }
+  tp.textContent=msg; tp.style.opacity='1';
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>tp.style.opacity='0',1400);
+}
+const TOASTS = { copied:{th:'คัดลอกแล้ว',en:'Copied'}, attached:{th:'แนบไฟล์แล้ว',en:'File attached'},
+  slip:{th:'กำลังเปิดสลิป…',en:'Opening slip…'}, add:{th:'เพิ่มรายการ (เดโม)',en:'Add (demo)'},
+  bio:{th:'สแกนไบโอเมตริก…',en:'Scanning biometrics…'} };
+
+document.addEventListener('click', e=>{
+  const a = e.target.closest('[data-go],[data-back],[data-tab],[data-lang],[data-dtab],[data-filter],[data-cat],[data-strat],[data-debt],[data-pw],[data-pin],[data-pinback],[data-toast],[data-logout],[data-langtoggle]');
+  if(!a) return;
+  const d=a.dataset;
+  if(d.go!==undefined) return go(d.go);
+  if(d.back!==undefined) return back();
+  if(d.tab!==undefined) return goTab(d.tab);
+  if(d.debt!==undefined){ state.curDebt=d.debt; return go('detail'); }
+  if(d.lang!==undefined){ state.lang=d.lang; return render(); }
+  if(d.langtoggle!==undefined){ state.lang = state.lang==='th'?'en':'th'; return render(); }
+  if(d.dtab!==undefined){ state.debtTab=d.dtab; return render(); }
+  if(d.filter!==undefined){ state.filter=d.filter; return render(); }
+  if(d.cat!==undefined){ state.assetCat=d.cat; return render(); }
+  if(d.strat!==undefined){ state.strategy=d.strat; return render(); }
+  if(d.pw!==undefined){ state.showPw=!state.showPw; return render(); }
+  if(d.logout!==undefined){ hist=[]; state.pin=''; return go('login'); }
+  if(d.toast!==undefined) return toast(L(TOASTS[d.toast]) || d.toast);
+  if(d.pin!==undefined){
+    if(state.pin.length<6) state.pin+=d.pin;
+    if(state.pin.length===6){ setTimeout(()=>{ state.pin=''; hist=[]; state.screen='dashboard'; render(); },180); }
+    return render();
+  }
+  if(d.pinback!==undefined){ state.pin=state.pin.slice(0,-1); return render(); }
+});
+
+render();
+
+/* ---- PWA: register service worker for offline + install ---- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(err=>console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# local dev tooling (not needed for the deployed site)
+.claude/
+# macOS
+.DS_Store
